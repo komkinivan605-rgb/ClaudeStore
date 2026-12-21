@@ -1,280 +1,79 @@
-name: Build APK
+name: Build APKs
 
 on:
   push:
-    branches: [main, master]
+    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v5
-        with:
-          gradle-version: '8.9'
-      - name: Create Android project
-        run: |
-          SRC="./CL.html"
-          [ -f "$SRC" ] || SRC=$(find . -name "CL.html" | head -n 1)
-          [ -n "$SRC" ] || { echo "HTML file CL.html not found"; exit 1; }
-          mkdir -p /tmp/web
-          rsync -a --exclude .git --exclude .github "$(dirname "$SRC")/" /tmp/web/
-          cp "$SRC" /tmp/web/index.html
-          mkdir -p android/app/src/main/java/app android/app/src/main/assets
-          cp -r /tmp/web/. android/app/src/main/assets/
-          mkdir -p android/app/src/main/res/drawable android/app/src/main/res/drawable-nodpi
-          base64 -d > android/app/src/main/res/drawable-nodpi/photo.jpg <<'B64'
-          /9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdC
-          IFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAA
-          AADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlk
-          ZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAA
-          ABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAA
-          AAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAA
-          AABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEA
-          AAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAA
-          ACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAUDBAQEAwUEBAQFBQUG
-          BwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUF
-          BQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4e
-          Hh4eHh7/wAARCAGwAbADASIAAhEBAxEB/8QAHAABAQABBQEAAAAAAAAAAAAAAAEDAgQFBwgG/8QA
-          TBABAAEEAQEEBAcKCwYHAAAAAAECAwQRBQYHEiExQVFhgQgTFCJxkaEVFyMyN0Jyk7PSNlJTVFVz
-          dYKxssEzQ2JjktEWJ3SiwsPw/8QAHAEAAwEAAwEBAAAAAAAAAAAAAQIDAAQGBwUI/8QAOREBAQAB
-          AgMFBQUIAgIDAAAAAQACAwQFETEGEiFB0VFhcZGxEyOBocEiMjM0QnLh8FOSFVIUssL/2gAMAwEA
-          AhEDEQA/APGQDWgDWgDWg5LgOD5Tns2MTisO5kXPOqYj5tEeuZ8odv8ASXY9x+L3MnqDJqzLsan5
-          Pa+bbifbPnV9nvfU4fwfd79+6x8Pa+B/vwlcg63TfF8VyfKXotcdgZGVXPotW5qffdPdj3P5sU3e
-          VyMfjbc/mb+Mu/VHzY+v3O88DCxMDHpx8LGs49mnyot0RTEfU3Duez7H7bT8dfJyfZ0PX86OWq+V
-          11xXY/0zi6nLu5ebV/xV92Pqh9JhdEdJYkxNngMGZj03Lfxn+bb6Idg0eFbLR/c0sT8PWjlnk+dt
-          LHGcdYiIscfiWoiNRFFmmNfVDdU00006piIiPREKrm44mPQpLIBRkWCjU1gK0i0UUJFhBChTWArS
-          LRRQkWGiFamsBQkWABIshRWprAWAkWAoSLSuimuNV0xVHqmNtre4zjb8TF7j8S7E+cV2aZ39cN2o
-          ZY4vUk7ydL5vN6D6PzI1e6ewI3/JW/i/8unzHMdjHS+X3qsK7l4Fc+Xdr79Me6XZauDrcM2escs9
-          M+VXDe6+n+7m3nrqPsV6hwqarvEZOPyduP8Ad7+Lu/VPzZ+t15y/D8rxF74rk+PycSvetXbc07+i
-          fS9kNvyXH4PJYtWLn4tnJs1Rqqi7RFUS+Du+ye31OboZOL7Op630NDj2rh4apzPk3jAd+9Zdi3GZ
-          Vu5k9OZFeFkeMxj3J71qr2RPnT9rpbqLgOX6fzPkvL4N3GrnfdmqPm1x66Z8pdQ3/Cd1sX73Hw9p
-          0/34339rv9DdH7D4+zzuLAfNubAGtAGtAGtAWmJqqimmJmZnURHpa1HY3Z52Y5/N/F8hzEV4XHzM
-          TTRPhcvR7I/Nj2y+k7K+zSMabXN9RWN3vxrGJXHhR6qq49fs9DtuI1Gojwh3jgfZfvhr7w8PLH19
-          PnSzz8i2XDcVx3D4VOHxuJaxrNMfi0Rrc+uZ9M+2W9gV33HHHDExxOQUFigNNYCw0iwFCRYoNTWA
-          rSLAUsiwghWprFRWkWAoSLCCFamsVFCRYAEi1BWprAhQkWKihIsBWkWAoU1kArSLAUJFjY83xHG8
-          1g1YXK4drLsVfm3I3qfXE+cT7Yb6FLljjmOORzJDNxeY8m85dpfZTyHA/GclwsV5vGR41UR43bMe
-          2Pzo9sOsntqYiYmJiJifOJdN9rvZXTkzc5vpjGii/wCNWRiUeVc/xqI9E+z0ukcZ7N9wdbanh54+
-          npdn4ZxzvJpbh+D6+t0SLXTVRXNFdM01UzqYmNTEo6ZdngDWgDWjursb6A+TU2uoubsfh51ViWK4
-          /Ej0V1R6/VHofN9jHRn3c5OOY5C3P3PxK90UzHheuR5R9Eec/U7+iIiIiI1DvHZfgZny3mueH9J+
-          vp86WeXkVBXf6CwUCmsBWkWAoSLBRqawFhpFoopZFhArU1go0iwFCRYCtTWAoSLAUJFoorU1gKEi
-          wUCRYCtIsBQprAVpFgKEiwIVqawFCRYCtIt0124dnM5VF/qfg7W79Md/Lx6Y8bkemun2x6Y9Loh7
-          cmIqiYmNxPnEvOPbp0N9wOUnm+NtTHG5lfz6I8rNyfOPonzj3ujdo+DmHPdaJ4f1H6+t2vgXFXLl
-          ttV8fJ/T0usQHTbtUcj01xGTzvN4vF4sfhL9cRNWvCin01T9EOOd5fB/6cjF4m91Dk29XsqZt2Nx
-          5W48598/ZHtfU4Pw93+7x0vLq/A/3lLllyOd2NwfGYvD8TjcbhUdyxj0RRT659cz7Z85b2BXsOGG
-          OGJjicguKsUBprAXTSLAUJFiorU1gDSLUFLIsIIhWprAGkWoKEiwIhWprFRQkWAQEi1BWprAUJFk
-          KihIsBWprAhQkWArSLAUJFhBEKFNYCtIsBWkWAoU1jY89xeJzXD5XFZ1Hfx8m3NFfrj1THtifFvl
-          guWJni45HMZTNxTI6l416r4TK6e5/L4jLie/YuTTTVrUV0+iqPphxb0D8I/pf5Zw1nqTFtx8fhz3
-          MnUeNVqfKfdP2T7Hn55TxXYux3OWl5dT4f74XpfDN6bzb46nn0fjb7gOPuctzWHxtrffyb1Nvwjy
-          3PjP1PV/F4Vnj+Ox8HHp7tnHt026I9kRp0d8H3h4zOp8jlrtMTRg2tUb/lK/CJ90d763fTuvZDZ/
-          Z7bLXTxyfD4H+edyNXLx5RQdvuOsBWkWAoSLFBqawFCRaKK0iwhpmuI9spNdU+Xg3KY0c8vKyDDu
-          fXI3Kb/4z7bOMOliG5SO299mIYdKHKk7f32YYdLoOVN0PfZhiiF03Km6PvsiseiIDlTdH32UY9Lo
-          OVN0vfZBo0aDlSdP32QaNLpuVNw99rGnSxAU3C1DTCxv1hTcbUA1LLwqQKWksBWkWArSLAUKawFh
-          pFkAoSLbXlsHH5PjMnj8qiK7ORbqt1xMeiY08c9Q8bd4fnc3i72+/i36rU79Op8Je0HnX4SfBxg9
-          W4/MWadW+Qs/hNfylHhP10936pdV7VbX7Tb4651xfH4P+bsnZjd9zcZaL0yPzP8AF9X8H/jvkvR1
-          zMqp1Vl5FVUT66afCP8AV2O+d7Ncb5J0Fw1nXni03P8Aq+d/q+ido4VomhstLA/9T1btueXPJgaW
-          Ic+ksBQkWKDU1gDSLUErqimPaHWUHJ5Faqop82KqqZTxmdypg5XN09HHDxes0CtNkzSwQsBSyZEB
-          CtSWGiFCnkxdChRWaU8SAprIhYghYaksXxDxCksXQoUVi6FCnkyCBYCkshSFClllAUKSyNqLAUcm
-          ArU1gaUKawF00iyAUJFgAU1q6w+Ehx0ZXQtvNimZrw8mmrfqircT/o7PfM9qmJ8s7O+cszG9YlVz
-          /o+d/o4PEtL7baamHubl8O1vsd3p5+8tfEW4s8Th2YjUW7FFMR6tUxDdJRTFFFNMeURqGp9rE7uI
-          XoqwFGRYoNTWAvmEiwFaRaVTFMbYdzM7lqrndXsSDByudo6fcx5vWeKorTOUUUKSyFBqSxYIICms
-          UhQorF8QCnllGqEVqSyFIILSyyikK1FYooUssoCwFNZCwLAUsmQCwFJZCihRWArU1goFJygK0qyA
-          UJFgAU1qCtIsbPnLMZHC51iY3FzGuUTHr3TMN4ldMV0VUT5VRqS5nexSUz7uQ3Dgrn3qSxQamsBd
-          BIsBQkWNNc6p+lqiGi5PzteoSbRO9mWiFA1znKKKFJYoNSWLAsBTWkLBCwFFYooU3KAoUliweAFH
-          JiwQsNSWQpChTcoChSWKKFLLKQCwFJZCkKFFYCtTWKKFJYChSWgo0O9zIChIsBdNIsgFaRYAWmtw
-          wK596msAaRYopZFgK1NYw1eNUszDrxEuRtuqyFNLoa6xUVqSxTS6CnkwgiFiAorIU0sQFPLKmoU0
-          ugpLFNGgo5ZRYgiFiGpLIhYIhYgKeTAhdBSWaXRpdBSyymgXQUliwaWICjkyIBdNTWKaXQUlmgUK
-          TlF0aIgKSzXgjVpGlxaKK1lgK0iwAKaxYIAkW4YFc+9TWApZFhBEK1NYoNIsYdMzFEDjX2z1kQaF
-          GssNGlCms0sQaXQUVml0EQFPLKRC6IhWpLNLo8QtJyml0aVqKzS6NLAU1kQQQsBSWaXQoUnKaBdB
-          SWaXQsBRWRAK1NZpYgiFgKS0iFFCksNGl0FJZELoUKSxpatJDEMHrNArRWArU1opEASLUFaRbhQV
-          zb1NYQK1NYKNItFFCRYwwzMQlbbvWELANVyiihSWL4niBTyykLCwQ1JZCgWks8VFaisUUKblAWAp
-          LIWCFgKTlAWApLFFCisBWprFghYCisgFCmsCFCksUVqTlAhYCkshpa4aWLYPWANFYoBIsUVpFgAU
-          1uGIIhXOvU1iorSLAUJFhBCtTWMUMrFDFbQeshYIUaixRQp5ZUUUKSxYIApZZSFghYaisUcl0/wf
-          Kc9nRh8Vh3Mi7+dMRqmiPXVPlEfSnqamOni5ZPIJPHJ5Hi3HDunp3sZxaLdNznuSu3bnhPxWL82m
-          PZNUxufdEPtcHoLo/DmJs8DiVTHpu7uf5pl1zc9qtlpPLDnl8On530NPg+4zOeXIvMUK9Wx0509E
-          ajgeL1/6S3/2cfn9B9IZszN7gcSmZ9NqJtf5Zhxce1+gv7Wmh+D6T58B1eXhmXmOB3J1L2N2ZtVX
-          un+QuU3I3PxGVMTE+yKojw98T9LqnmeK5Hhs6rB5PEuY1+nx7tceceuJ8pjw84fd2XFNrvT7nLx9
-          nRvj7vZa+2/iY+Ht8rZQr6Hs64TE6h6sxuKza71Fi7TXNU2qoir5tMzGpmJ9Mep2x953pf8AnfLf
-          rqP3Ed9xra7HUNPV58+XPpbbcN3G7w7+ny5dOt0OO+PvPdL/AM75X9dR+46W6hw7XH9Qcjx9ia6r
-          WNlXbNE1zuqaaa5iN+3UG2HF9vvsnHR5+HtKO94dr7PEy1eXjbFRX0r5ayAUKTlCCFgKSxSFCk5Q
-          FCksWBWpZZRoa4aGI6b1ikDTLUFaRYAFNYpCtItwsArnXqawFCRYQQrU1gKEixihlY4Eq6L1kKGo
-          apk1BWpLF8ALRcosEQsQ1JZCwQoU3K5vonpvL6o523xuLPcp13712Y3FuiPOfbPqj1vS3TfBcb09
-          xlHH8ZjxatU+NVU+NVyr+NVPpl832M9PU8J0hZyLluIy+QiL92deMU6+ZT7onf01S+2eZdoeK5bv
-          XdLB/Yx8Pi+30u0cM2Zo6ZnkftMErqpooqrrqimmmNzMzqIj1urOsO17Gw8ivE6exaMyqjcTk3pm
-          Le/+GmPGqPbuPe+TsthuN7n3NHHn9D8bmbndaW2x72o8rtQeebnav1jXd79OTi24/iU49Ovt3P2u
-          Z4Ttk5S1cinl+Nx8m1MxuuxM264j0+E7ifsfW1Oy+/wx5gPuH15Xz8eO7ReSp+F3a657e8ji7XSt
-          qzl2aLmdeuxGJP51vWprq+jXh74fWdN9UcL1Bx1edx+XTNFuN3qLnza7X6Uej6fL2vP/AGi9RV9S
-          9T386Kp+S2/wWNTPotxPhPvnc+/2DwDhurnvueY4/Z+L5ePkfj9JOMb7Tw2vLFHv+B+r/vncj2J/
-          lFwf6u7+zqeiXnbsU/KLgf1d39nU9EqdrP53H+0+rJ2d/lX+5+hHlvrT+GPN/wBoX/2lT1I8t9af
-          wx5r+0L/AO0qX7I/xtT4H1uL2ofutP4txIK73dIyYsGiICkshTShSyygLoKSxTStSyygKFJZDRDJ
-          ENDE2k9aKKM6wAKaxYIVpFoosBTW4UFc69UWBpWprFRQkWAQEi1Y9MjHECVNF61iDRpdNOs0ujRo
-          KOWU0sQaXTUlkQsQaWICmsiG94HBnk+cweOie78qyLdnfq71URv7Wyh9D2bxE9ecLv8AnlH+KG5z
-          dPRzyOoL+UumGWpji+aXqGimmiimiiIimmNREeiFB4vd+usO3zqK7gcVj8Fi3KqLmbE135pnU/FR
-          4d33z9kTHpdHPv8At6u3LnXk265nu2sW3TR9E7n/ABmXwOnqfAdvjobDT5dcvF/G6JxbXdTdZc/L
-          w+U0ujSxD7F8lbLjZGRjTXOPfu2ZuUTbr7lc096mfCaZ15xPqYhdByOtPLLyvtOxT8omD+hd/Z1P
-          RDzv2KR/5iYP9Xd/Z1PRDzvtX/O4/wBp9W7r2bee0f7n6EeXOtP4Y81/aF/9pU9RvLnWn8Mea/tC
-          /wDtKnI7I/xtT4H1uJ2qeWjp/F+lxK6TSxDvV0ZZELo0oUli6TSxDUlkQujShSyyi6TS6Cks0ujS
-          hRyyjGysbE+i9YANRYpA0i1BQkWABTW4YghXPvU1goEiwFCRaKK1NYxxDI0QxU0nrF8Q8RmWLoUK
-          KxdChTyZBAsBSWQ5nojIpxOseHyLkxTRRm2pqmfRHejc/U4eFjcTtPVwNTBwfM5SY6ncyMjyvYA4
-          rpDlaOb6awOTomJm/Zia4j0Vx4VR9cS5V4xqaeWnm4ZdTwvQsMzPEyOjdJ/CH4y5b5nA5amj8Fes
-          /EV1R/HpmZjf0xV9jq16p6r4LD6j4S9xebExTX40XIjxt1x5VR/+8Y3Dzt1Z0hzfTWVVRnYtVePv
-          VvJtxM264+n0T7Jegdm+J6Wrtzb5vLLH8z3XTuObHU09V1sTni/k3AQDXat3LtcUWqKq6p8Ippjc
-          y7QvK66tpWIfd9L9l/UHLWqr+bT9y7PcmaPjqfn11a8I7vnEe2dfRL4i/ZuWL9yxepmi5bqmiumf
-          OJidTDi6O80NfPLDTyFx68ptfba2jjjnqYoPS+w7Ffyh4P6F39nU9DvPPYr+UPB/Qu/s6noZ0TtX
-          /O4/2n1buPZn+Uy/ufoR5d60/hjzX9oX/wBpU9RPL3Wf8Mea/tC/+0qcjsl/G1PgfW4nax5aOn8X
-          6XEaUV3q6Hkw0LAUlkLBChSyygKFJYuhQo5ZQFCmsiGNlhiEn0XrFIBqrUFCRYAFNYoNItwwK516
-          msACRYorU1hAoSLGhraIYm03rFIUYrFFClllAWAprIWBYClkyAWApLdn9hfVlHH5lfT3IXYoxsqv
-          vY1VU+FF3ymn+94e+Pa7weQYmYmJjwmHbfZ52pxYs2uM6mqrqopju282N1TEeiK485/Sjx9frdM7
-          QcCz1c3c7c5r1P1P1uw8I4vhhiaGs8jyf0buMmImJiYiYnziWHBy8XOxqcnCybWRZr/FuWq4qpn3
-          wzOjo4vJu0iJzLir/TfT1+7N29wXGXK586qsWiZn7G74/jeO4+macDAxcSJ84s2qaN/VDdB8tbUy
-          O65KfGQ0sMXmYnOOge27hPuZ1dOdao1Y5Cj42NRqIuR4Vx/hV/ed9ZN+xjWKr+Tet2bVEbqruVRT
-          TT9My6X7ZOseE53Gs8XxlM5Vdi935yo8KY8Jiaaf42/X5eEa2+92adfHeDhiuL4Ps/3nfE7RfYu0
-          TPIMjxLhexb8oeD+hd/Z1PQzzz2LflDwf0Lv7Op6GU7V/wA7j/afVpdl3ns8v7n6EberBwqqpqqw
-          8eqqqdzM243MtwOtGSdLsbiPW23yDB/mWN+qp/7L8gwf5ljfqqf+zcA9/L2y/Z4+y6e+EDj2LF3h
-          viLNu13qb2+5TEb/ABPU6sh2x8If/a8J+jf/APrdUPTOAK8P0+fv+reVdpORxLVD3f8A1IEK+vdf
-          WKQoUcsoChTWLAsBScpDFDMwiVNB6xRRrLIACmsUGkWoKEi3CgrnXqawFamsBYCRYoBIsaIa2mBI
-          4PWQpCtFygKFJYooUsspALAUlkKQoUVgK1Nbe8Vy3J8Vd+N43PycSre5+KuTTE/THlPvfW8d2qdW
-          4vhdyMbMj/n2I/xp0+GVxNfZbfcfxcB+JPpb3X0P4eafjdjx2xdR68cDiv1dz99suQ7VercqNWb2
-          Lhx/ybETP/u2+FVxseD7HB5mkfKfPi+9yOTqNv8Al+a5bl7vxnJ8hkZVW/CLlczTT9EeUe5sIWCH
-          PwwxwO7ici+ZqamWb3snm284fks3iM+jP47InHybcTFNcRE63Gp8/Dylz/3w+sv6bu/qrf7r5VUd
-          Xa6Gq97UwF94NsN5r6J3dPND3KX1P3w+sv6bufqrf7p98PrH+m7v6q3+6+WVL/x+0/4sf+p6WeJb
-          v/ly/wCz631P3wusf6bufqrf7q/fC6x/pu5+qt/uvllD/wAftP8Aix/6npSeJ7z/AJcv+z63Kc91
-          BzHOzZnls2rKmz3vi90U093et+UR6ocXAsORhp4aePdwOR7C4OrrZ6uTnmqvm+MWCFNcfLKAoUli
-          ihScooQ1JZDEzMTFXbvWQANZYorSLRRYCRYCtTW4SFFc69TWAoSLAUJFgK1NY0w1JENHB6wIXTWW
-          aXRpdBSyymgXQUliwaWICjkyIBdNTWKaXQUlmgUKTlF0aIgKSyIXRpQpZMF0RDUlml0aUKWWUF0a
-          CksWINKFHLKQoRAU1iml0FLJmlDTUlii6CkshhZohhErbd6xQGusUWAkWQA1NagNItw30Arm3qax
-          UUJFgK0iwFCmsadNSa8WtizS6FaDlNAugpLNLoWAorIgFams0sQRCwFJaRCihSWGjS6CksiF0KFJ
-          YaNLDUlkQuiFClllDQoUlml0aUKOWUVFiAprIhYghQpOU0CtSWaXQugpLNEQKFJyjCzT4UyxCXI2
-          z4LRRRrrAVqawFaRaKEBItw0GhXNvU1gK1NYChIsBWkWJKjS97kwFgILFFCisBWprFghYCisgFCm
-          sCFCksUVqTlAhYCkshYIUKTlAUKSxRQo5ZQFCmsWCFgKWTIBWpLFFCksFApOUWCAKS2m5+Lr1sbV
-          cndX0IYudondwJoFGZYA0ixQCRYooSLcJRVFdFNceVUbhW04S7F/hsK/E7i5j269+vdMS3jm45d7
-          Eb1TLweUBWpLAVpFgKEiwFCmtPSorSuUBWprFFCksgFCk5QghYCksUhQpOUBQpLFgVqWWUIIUKSx
-          YIUKWWUBQpLFFCk5SFCGpLIUhYCkshUUKSxRQpLErnu0+2VnURuWKqe9O2CbR0+/lzelAU9zlgDS
-          LFAJFiihIsaa6ooomuqdRTG5lqbLnrtOPweffrq7tNvGuVzO9aiKZkuT3RZcTv5GPtvj+zDL+W9n
-          /C3t7mMSm3P9z5v+j6R1p8HTkPlXRN3DqndWJk1U+6qImP8AV2YPDNb7bZ6efuL1re4fZ6+ePvgK
-          51w1gKEiwgUKawFaRYCtIsVIWNBSyagoUsmLBoiApLIU0oUssoC6CksU0rUssoChSWQsEQsBRyyg
-          oFNYougpZZRQakshRYCksgIWApZZRTShSWE6iNylVVNPtljqqmrzYJtPRyz8XpWqrvT7GkU1zQMT
-          kQAZVikASLFFCRYA1NZp8v2s5fyHs356/FXdmcOu3E/p/N/+T6l1X8JrlPkfQVvApq1XnZNNGt+P
-          dp+dP+jhcR1fstrqZ+5vo8F0Hc8R0dM88j5Dzfyut/g4c1Th9U5PD3atUZ9ndv8ArKPH/L3vqh6D
-          eNuA5C7xPN4fJWZmK8a9TcjU68peweKzbPI8bjZ+PV3rORapuUT7Jjb53ZPd/abfLQeuL+T/AJvW
-          +PaHc1TUOj9S3IK7VfAWEChTWArSLAVpFhAoU1gLDSLIVFCnlyawumlQouNqXTQug5U3D32qIXTQ
-          rU3D32tdMYHKm6fvsml0xqHKm6XvsisShypOj77JELpiG5U3R99m0rDAHKm6Hvs2lYVDlTdv77No
-          iGEblTdt77ObiPTDCocqbtjzbJNdPo8Wma5lpVuUxo4Y+UgFGZYCtItFAJFiihIsAamsUAkWPNfw
-          n+cpzuscXhrNW6ONsfhP625qqY91Pc+uXovl87H4vi8rkcquKLGNaqu3Kp9ERG3ijqTlLvNc/nct
-          f/2mXfquz7Nz5Os9pt13NA0Trk/kf5u+dgOHutvMt1keGByPi/45/O49378HPqb5ZxF7pvKubvYc
-          /GY258arU+dPun7J9joJyfS3NZfT3O4vLYc/hLFcTNM+VdPppn6YdY4Tv3Y7rHV8uj8P98b1Lf7U
-          3Wg4efl8b2MQ2PA8pic1xGNymDX37GRRFdPrj1xPtifBv3rGORmGWL4N59mOKj1gKNNYCtIsCFCm
-          sBYaRZoFCRYChTWArSLIBWkWABTWpEAEixRWkWABTWKDSLFFCms0AEixQaRYooSLIAamtQGkWKAS
-          LFFCRYA1NYoBIsUbDqHlsLgeFyuW5C5FvHxrc11T6Z9VMe2Z8I+kuWRiOT0IYYZamRhgc18C6o+E
-          51XGFwtjpfEuav5sxcytT402onwp/vT9ke150ct1dzuZ1J1Fmczm1bu5Fyaop9FFP5tMeyI1DiXm
-          XE967zcZanl0PhfoHs/wk4VscND+rrl8Xr8un4QB8++3dm9hvXM8DytPCcldn7mZdeqKpnwsXJ8p
-          +ifKfdL0bExMRMTuJeJXe3Yf2jfKosdMc5dj4+I7uHkVT+PHooq9vqn0u59m+MmHLa6z4f0v6el1
-          jjnDHLnuNI+J+vrdygrvF1FYChTWArSLAUJFgKFNaKLDSLAVpFgAU1iihItFFaRYAFNYoNIsUUKa
-          wFCRaKDSLFFCRYCtTWANIsUAkWQooSLAGprFAJFiihItJmIiZmdRHpeZO3/r/wD8RcvPA8Xdn7l4
-          Veq66Z8Mi7HnP6MeUevxn1PrO3vtOnEovdK9PZOsid0ZuTRPjbj026Z9frn0eX0efXTuP8WM+e20
-          nw839PW9S7FdmnT5cQ3J4/0H/wCn9Pn7IA6lemQBrRaKqqK4roqmmqmdxMTqYlBrXe3ZF2q05Pxf
-          CdUZERf8KcfMq8q/+GufX7frdzR4xEx4xPk8RuzuzHtWzuA7nGc3NzN4zeqa58btiPZ66fY7lwft
-          H3A0d0+Hll6+t1XivAu9z1dsePmenpejxsuF5bjeawqc3i82zl2KvzrdW9T6pj0T7Jb6Hdscscwy
-          xeZdOzHF5ZHJkQCjTWABTWoK0iwFaRYAFNYsEASLFFaRYAFNYsEDSLUFCmsACRYoNItQUJFkANTW
-          oDSLFIAkWKKFNYA0ixQCRYo2HPc1xXA4FWdy+dYw8ePzrlWu9PqiPOZ9kFyyMTvZPIhhhlqZGGBz
-          XyLfzMRG5nUR5y6Q7aO1ynEm/wBPdK5HeyI+Zk5tE+Fv100T6Z9c+j0ez5PtT7YOR6ipucXwXxnH
-          8ZM6ruROrt+PbP5tPsjz9PqdUun8W4/3x0ts+Hm+nreodmuxX2eRueIHj5Y/rl6fP2VqqqqqmqqZ
-          qqmdzMz4zKA6lemQBrQBrQBrQBrXKdOc/wAv09nxm8Rm3Ma5+dFM/Nrj1VR5S7s6L7bONy6beL1L
-          j1YV+fD5TajvWp9sx50/b7nn8fR2PFdzsX7rLw9j0/34Xz97wzb7w+8x8fadb2tx2fhcjj05GBl2
-          cqzV4xXariqPsbl4u4nmOU4m9F7jOQycS5HptXJp/wAHZHTnbf1DhW6bPL4eNydEf7yPwVz3zHzZ
-          +r3u3bTtVt9Tw18XF+Z63VN32Y3GHjopkfJ9L0UOsOG7bOlcuaac2zmYFU+c10d+mJ+mH1WB190Z
-          m6+J6jwImfRdufF/5tPt6PEtprfuah874Wtw7d6P7+m/K+mGzx+V4vJpirH5LDvRPlNF+mqJ+qW8
-          pqpqpiqmqKon0xO3MMjLo3z8hx6lQVqS0WBWkWArSLAAprFgVpFgKEiyAUKa0UVpFgLASLIBWprA
-          VpFooBTWKKEqwaa66KI3XVTTHrmdNrf5XiseJm/yWHa1G579+mnX1yVyMerKY5ZfunO3ivls7tD6
-          Jwomb/U3HTr+Su/Gf5dvlOa7dOkcPvU4NrN5CuPLuW+5TPvlxNXiO10v39Q+dz9DgvEdy8tPRyfw
-          Q+b4XajbcpyOBxeJXl8jmWMSxRG6rl2uKYj63nPqjt26lz4qs8Li43E2p/3mvjbv1z82Pq97rTme
-          b5fmb83uV5LKzK5ne71yavs9D4u67TaGHho4uT8j1u08P7AbzW5ZbrMwPYeL6fm3ffW/btxWHRcx
-          OmMWvPyI8Iyb0d2zHtiPxqvfr3uiup+o+a6kzvlnM597KuRvuRVPzaI9VNPlDiR1be8T3G8fvMvD
-          2HS9D4V2f2PCz7jD9r/2fF+fl+HKAPn324A1oA1r/9k=
-          B64
-          cat > android/app/src/main/res/drawable/ic.xml <<'EOF'
-          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-            <background android:drawable="@drawable/photo"/>
-            <foreground android:drawable="@android:color/transparent"/>
-          </adaptive-icon>
-          EOF
-          cat > android/settings.gradle <<'EOF'
-          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
-          include ':app'
-          EOF
-          cat > android/build.gradle <<'EOF'
-          plugins { id 'com.android.application' version '8.7.3' apply false }
-          EOF
-          cat > android/app/build.gradle <<'EOF'
-          plugins { id 'com.android.application' }
-          android {
-            namespace 'app'
-            compileSdk 34
-            defaultConfig {
-              applicationId 'com.example.myapp'
-              minSdk 26
-              targetSdk 34
-              versionCode 1
-              versionName '1.0'
-            }
-          }
-          EOF
-          cat > android/app/src/main/AndroidManifest.xml <<'EOF'
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-            <uses-permission android:name="android.permission.INTERNET"/>
-            <application android:label="ClaudeStore" android:icon="@drawable/ic" android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
-              <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
-                <intent-filter>
-                  <action android:name="android.intent.action.MAIN"/>
-                  <category android:name="android.intent.category.LAUNCHER"/>
-                </intent-filter>
-              </activity>
-            </application>
-          </manifest>
-          EOF
-          cat > android/app/src/main/java/app/MainActivity.java <<'EOF'
-          package app;
-          import android.app.Activity;
-          import android.os.Bundle;
-          import android.webkit.*;
-          public class MainActivity extends Activity {
-            private WebView web;
-            @Override protected void onCreate(Bundle state) {
-              super.onCreate(state);
+          java-version: 17
 
-              web = new WebView(this);
-              WebSettings s = web.getSettings();
-              s.setJavaScriptEnabled(true);
-              s.setDomStorageEnabled(true);
-              s.setAllowFileAccess(true);
-              web.setWebViewClient(new WebViewClient());
-              web.setWebChromeClient(new WebChromeClient() {
-                @Override public void onPermissionRequest(PermissionRequest r) { r.grant(r.getResources()); }
-                @Override public void onGeolocationPermissionsShowPrompt(String o, GeolocationPermissions.Callback c) { c.invoke(o, true, false); }
-              });
-              setContentView(web);
-              web.loadUrl("file:///android_asset/index.html");
-            }
-            @Override public void onBackPressed() {
-              if (web.canGoBack()) web.goBack(); else super.onBackPressed();
-            }
-          }
-          EOF
-      - name: Build APK
-        working-directory: android
-        run: gradle assembleDebug --no-daemon --stacktrace
-      - name: Rename APK
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Capacitor CLI
+        run: npm install -g @capacitor/cli
+
+      # ---------- Сборка ClaudeStore ----------
+      - name: Prepare ClaudeStore project
         run: |
-          mkdir -p out
-          cp android/app/build/outputs/apk/debug/app-debug.apk "out/ClaudeStore.apk"
-      - uses: actions/upload-artifact@v6
+          mkdir -p app1/www
+          cp index.html app1/www/index.html
+          cd app1
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "ClaudeStore" "com.claudestore.app" --web-dir=www
+          npx cap add android
+          npx cap sync android
+
+      - name: Build ClaudeStore APK
+        run: |
+          cd app1/android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload ClaudeStore APK
+        uses: actions/upload-artifact@v4
         with:
-          name: "ClaudeStore"
-          path: "out/ClaudeStore.apk"
-          if-no-files-found: error
+          name: ClaudeStore-debug
+          path: app1/android/app/build/outputs/apk/debug/app-debug.apk
+
+      # ---------- Сборка Админки ----------
+      - name: Prepare Admin project
+        run: |
+          mkdir -p app2/www
+          cp admin.html app2/www/index.html
+          cd app2
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "WeatherAdmin" "com.weatheradmin.app" --web-dir=www
+          npx cap add android
+          npx cap sync android
+
+      - name: Build Admin APK
+        run: |
+          cd app2/android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload Admin APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: WeatherAdmin-debug
+          path: app2/android/app/build/outputs/apk/debug/app-debug.apk
