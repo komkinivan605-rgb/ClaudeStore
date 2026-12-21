@@ -1,4 +1,4 @@
-name: Build APKs
+name: Build APK
 
 on:
   push:
@@ -33,26 +33,29 @@ jobs:
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" >/dev/null
           echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
 
-      - name: Prepare projects (copy html)
+      - name: Prepare project (copy html)
         run: |
           ls -la
-          mkdir -p app1 app2
-          # Если файлы лежат в корне — копируем оттуда
-          if [ -f index.html ]; then cp index.html app1/index.html; fi
-          if [ -f admin.html ]; then cp admin.html app2/index.html; fi
+          mkdir -p app1
+          INDEX=$(find . -maxdepth 3 -name "index.html" ! -path "./app1/*" | head -n1)
+          echo "INDEX=$INDEX"
+          if [ -n "$INDEX" ]; then cp "$INDEX" app1/index.html; else echo "index.html not found"; exit 1; fi
           echo "app1:"; ls -la app1
-          echo "app2:"; ls -la app2
 
       - name: Build ClaudeStore APK (WebView)
         run: |
           export ANDROID_HOME=$HOME/android-sdk
           export ANDROID_SDK_ROOT=$ANDROID_HOME
           cd app1
-          mkdir -p src/main/java/com/claudestore/app src/main/res/values src/main/res/mipmap-hdpi
+          mkdir -p app/src/main/java/com/claudestore/app
+          mkdir -p app/src/main/res/values
+          mkdir -p app/src/main/assets
+
           cat > settings.gradle <<'EOF'
           rootProject.name = "ClaudeStore"
           include ':app'
           EOF
+
           cat > build.gradle <<'EOF'
           buildscript {
             repositories { google(); mavenCentral() }
@@ -64,7 +67,7 @@ jobs:
             repositories { google(); mavenCentral() }
           }
           EOF
-          mkdir -p app
+
           cat > app/build.gradle <<'EOF'
           apply plugin: 'com.android.application'
           android {
@@ -83,6 +86,7 @@ jobs:
             }
           }
           EOF
+
           cat > app/src/main/AndroidManifest.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
@@ -91,7 +95,7 @@ jobs:
               <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
               <application
                   android:label="ClaudeStore"
-                  android:theme="@style/Theme.AppCompat.Light.NoActionBar">
+                  android:theme="@android:style/Theme.Material.Light.NoActionBar">
                   <activity
                       android:name=".MainActivity"
                       android:exported="true">
@@ -103,6 +107,7 @@ jobs:
               </application>
           </manifest>
           EOF
+
           cat > app/src/main/java/com/claudestore/app/MainActivity.java <<'EOF'
           package com.claudestore.app;
 
@@ -126,122 +131,19 @@ jobs:
               }
           }
           EOF
-          mkdir -p app/src/main/assets
+
           cp index.html app/src/main/assets/index.html
+
           cat > gradle.properties <<'EOF'
           android.useAndroidX=false
           org.gradle.jvmargs=-Xmx2048m
           EOF
-          cat > gradlew <<'EOF'
-          #!/bin/sh
-          exec gradle "$@"
-          EOF
-          chmod +x gradlew
+
           gradle wrapper --gradle-version 8.2 >/dev/null 2>&1 || true
           ./gradlew assembleDebug --no-daemon
+
       - name: Upload ClaudeStore APK
         uses: actions/upload-artifact@v4
         with:
           name: ClaudeStore-debug
           path: app1/app/build/outputs/apk/debug/app-debug.apk
-
-      - name: Build WeatherAdmin APK (WebView)
-        run: |
-          export ANDROID_HOME=$HOME/android-sdk
-          export ANDROID_SDK_ROOT=$ANDROID_HOME
-          cd app2
-          mkdir -p src/main/java/com/weatheradmin/app src/main/res/values src/main/res/mipmap-hdpi
-          cat > settings.gradle <<'EOF'
-          rootProject.name = "WeatherAdmin"
-          include ':app'
-          EOF
-          cat > build.gradle <<'EOF'
-          buildscript {
-            repositories { google(); mavenCentral() }
-            dependencies {
-              classpath 'com.android.tools.build:gradle:8.2.2'
-            }
-          }
-          allprojects {
-            repositories { google(); mavenCentral() }
-          }
-          EOF
-          mkdir -p app
-          cat > app/build.gradle <<'EOF'
-          apply plugin: 'com.android.application'
-          android {
-            namespace 'com.weatheradmin.app'
-            compileSdk 34
-            defaultConfig {
-              applicationId 'com.weatheradmin.app'
-              minSdk 21
-              targetSdk 34
-              versionCode 1
-              versionName '1.0'
-            }
-            compileOptions {
-              sourceCompatibility JavaVersion.VERSION_17
-              targetCompatibility JavaVersion.VERSION_17
-            }
-          }
-          EOF
-          cat > app/src/main/AndroidManifest.xml <<'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-              package="com.weatheradmin.app">
-              <uses-permission android:name="android.permission.INTERNET" />
-              <application
-                  android:label="WeatherAdmin"
-                  android:theme="@style/Theme.AppCompat.Light.NoActionBar">
-                  <activity
-                      android:name=".MainActivity"
-                      android:exported="true">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-              </application>
-          </manifest>
-          EOF
-          cat > app/src/main/java/com/weatheradmin/app/MainActivity.java <<'EOF'
-          package com.weatheradmin.app;
-
-          import android.app.Activity;
-          import android.os.Bundle;
-          import android.webkit.WebSettings;
-          import android.webkit.WebView;
-
-          public class MainActivity extends Activity {
-              @Override
-              protected void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
-                  WebView wv = new WebView(this);
-                  WebSettings s = wv.getSettings();
-                  s.setJavaScriptEnabled(true);
-                  s.setDomStorageEnabled(true);
-                  s.setAllowFileAccess(true);
-                  s.setAllowContentAccess(true);
-                  wv.loadUrl("file:///android_asset/index.html");
-                  setContentView(wv);
-              }
-          }
-          EOF
-          mkdir -p app/src/main/assets
-          cp index.html app/src/main/assets/index.html
-          cat > gradle.properties <<'EOF'
-          android.useAndroidX=false
-          org.gradle.jvmargs=-Xmx2048m
-          EOF
-          cat > gradlew <<'EOF'
-          #!/bin/sh
-          exec gradle "$@"
-          EOF
-          chmod +x gradlew
-          gradle wrapper --gradle-version 8.2 >/dev/null 2>&1 || true
-          ./gradlew assembleDebug --no-daemon
-      - name: Upload WeatherAdmin APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: WeatherAdmin-debug
-          path: app2/app/build/outputs/apk/debug/app-debug.apk
