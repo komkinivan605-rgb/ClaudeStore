@@ -37,9 +37,16 @@ jobs:
         run: |
           ls -la
           mkdir -p app1
-          INDEX=$(find . -maxdepth 3 -name "index.html" ! -path "./app1/*" | head -n1)
-          echo "INDEX=$INDEX"
-          if [ -n "$INDEX" ]; then cp "$INDEX" app1/index.html; else echo "index.html not found"; exit 1; fi
+          # Ищем CL.html, потом index.html, потом любой html в корне
+          if [ -f "CL.html" ]; then
+            cp "CL.html" app1/index.html
+          elif [ -f "index.html" ]; then
+            cp "index.html" app1/index.html
+          else
+            INDEX=$(find . -maxdepth 2 -name "*.html" ! -path "./app1/*" ! -path "./.git/*" | head -n1)
+            echo "Found HTML: $INDEX"
+            if [ -n "$INDEX" ]; then cp "$INDEX" app1/index.html; else echo "No HTML found"; exit 1; fi
+          fi
           echo "app1:"; ls -la app1
 
       - name: Build ClaudeStore APK (WebView)
@@ -113,6 +120,7 @@ jobs:
 
           import android.app.Activity;
           import android.os.Bundle;
+          import android.webkit.WebChromeClient;
           import android.webkit.WebSettings;
           import android.webkit.WebView;
 
@@ -126,6 +134,7 @@ jobs:
                   s.setDomStorageEnabled(true);
                   s.setAllowFileAccess(true);
                   s.setAllowContentAccess(true);
+                  wv.setWebChromeClient(new WebChromeClient());
                   wv.loadUrl("file:///android_asset/index.html");
                   setContentView(wv);
               }
