@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ClaudeStore</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family: -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background: #0b0e14;
+    color: #e6e9ef;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  .bg-glow {
+    position: fixed; inset: 0; z-index: -1;
+    background:
+      radial-gradient(600px circle at 10% 0%, rgba(120,80,255,0.18), transparent 50%),
+      radial-gradient(600px circle at 90% 100%, rgba(0,200,255,0.12), transparent 50%);
+  }
+  header {
+    padding: 14px 12px 8px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .logo {
+    width: 34px; height: 34px; border-radius: 11px;
+    background: linear-gradient(135deg, #7c5cff, #00d4ff);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 13px; color: #fff;
+    letter-spacing: -0.5px;
+    box-shadow: 0 4px 18px rgba(124,92,255,0.5);
+  }
+  .logo-text { font-size: 18px; font-weight: 800; letter-spacing: 0.5px; }
+  .logo-text span { color: #7c5cff; }
+  .search-box {
+    margin: 8px 12px 0;
+    display: flex; align-items: center; gap: 8px;
+    background: #151a24;
+    border: 1px solid #232a38;
+    border-radius: 12px;
+    padding: 9px 12px;
+  }
+  .search-box input {
+    flex: 1; background: transparent; border: none; outline: none;
+    color: #e6e9ef; font-size: 14px;
+  }
+  .search-box input::placeholder { color: #5a6577; }
+  .cat-row {
+    display: flex; gap: 6px; padding: 10px 12px 2px;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .cat-row::-webkit-scrollbar { display: none; }
+  .cat {
+    padding: 6px 12px; border-radius: 16px; font-size: 12px; font-weight: 600;
+    background: #151a24; color: #8b95a8; border: 1px solid #232a38;
+    white-space: nowrap; cursor: pointer; transition: 0.2s;
+  }
+  .cat.active {
+    background: linear-gradient(135deg, #7c5cff, #00d4ff);
+    color: #fff; border-color: transparent;
+    box-shadow: 0 4px 14px rgba(124,92,255,0.4);
+  }
+  .section-title {
+    padding: 12px 12px 6px; font-size: 13px; font-weight: 700; color: #aab3c5;
+  }
+  .grid {
+    padding: 0 12px 90px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  }
+  .card {
+    background: #151a24; border: 1px solid #232a38; border-radius: 14px;
+    padding: 8px; transition: 0.2s;
+    display: flex; flex-direction: column;
+    position: relative;
+  }
+  .card-icon {
+    width: 100%; aspect-ratio: 1; border-radius: 10px;
+    background: linear-gradient(135deg, #232a38, #151a24);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px; margin-bottom: 6px;
+    overflow: hidden;
+  }
+  .card-icon img { width: 100%; height: 100%; object-fit: cover; }
+  .card-name { font-size: 11px; font-weight: 700; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-desc { font-size: 9px; color: #6b7688; line-height: 1.2; margin-bottom: 5px; flex: 1; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .badge {
+    font-size: 8px; padding: 2px 6px; border-radius: 6px;
+    background: #1e2634; color: #8b95a8; white-space: nowrap;
+    align-self: flex-start; margin-bottom: 6px;
+  }
+  .btn-download {
+    width: 100%;
+    background: linear-gradient(135deg, #7c5cff, #00d4ff);
+    color: #fff; border: none; padding: 7px 8px; border-radius: 9px;
+    font-size: 10px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 3px 12px rgba(124,92,255,0.4);
+    text-align: center;
+    margin-bottom: 4px;
+  }
+  .btn-download:active { transform: scale(0.96); }
+  .btn-download.disabled {
+    background: #1e2634; color: #5a6577; box-shadow: none;
+    cursor: not-allowed;
+  }
+  .btn-local {
+    width: 100%;
+    background: #1e2634;
+    color: #aab3c5; border: 1px solid #2d3646;
+    padding: 7px 8px; border-radius: 9px;
+    font-size: 10px; font-weight: 700; cursor: pointer;
+    text-align: center;
+  }
+  .btn-local:active { transform: scale(0.96); }
+  .del-btn {
+    position: absolute; top: 4px; right: 4px;
+    width: 22px; height: 22px; border-radius: 50%;
+    background: rgba(255,60,80,0.85); color: #fff; border: none;
+    font-size: 12px; font-weight: 800; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 5;
+  }
+  .fab {
+    position: fixed; bottom: 16px; right: 16px;
+    width: 50px; height: 50px; border-radius: 50%;
+    background: linear-gradient(135deg, #7c5cff, #00d4ff);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px; color: #fff; border: none; cursor: pointer;
+    box-shadow: 0 8px 24px rgba(124,92,255,0.5); z-index: 50;
+  }
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    display: none; align-items: center; justify-content: center;
+    z-index: 100; padding: 16px; backdrop-filter: blur(4px);
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: #151a24; border: 1px solid #232a38; border-radius: 20px;
+    padding: 18px; width: 100%; max-width: 380px; max-height: 90vh; overflow-y: auto;
+  }
+  .modal h3 { font-size: 16px; margin-bottom: 12px; }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 11px; color: #8b95a8; margin-bottom: 4px; }
+  .field input, .field textarea {
+    width: 100%; background: #0b0e14; border: 1px solid #232a38;
+    border-radius: 10px; padding: 9px 11px; color: #e6e9ef; font-size: 13px;
+    outline: none; font-family: inherit;
+  }
+  .field textarea { resize: vertical; min-height: 60px; }
+  .field input:focus, .field textarea:focus { border-color: #7c5cff; }
+  .field .hint { font-size: 9px; color: #5a6577; margin-top: 4px; line-height: 1.3; }
+  .icon-preview { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .icon-preview-box {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: linear-gradient(135deg, #232a38, #151a24);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; overflow: hidden; flex-shrink: 0;
+  }
+  .icon-preview-box img { width: 100%; height: 100%; object-fit: cover; }
+  .icon-preview-text { font-size: 10px; color: #5a6577; }
+  .file-pick {
+    width: 100%; background: #0b0e14; border: 1px dashed #2d3646;
+    border-radius: 10px; padding: 10px; color: #8b95a8; font-size: 12px;
+    text-align: center; cursor: pointer; transition: 0.2s;
+  }
+  .file-pick.has { border-style: solid; border-color: #7c5cff; color: #e6e9ef; }
+  .file-pick small { display: block; font-size: 9px; color: #5a6577; margin-top: 3px; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 14px; }
+  .btn {
+    flex: 1; padding: 10px; border-radius: 10px; border: none;
+    font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .btn-primary { background: linear-gradient(135deg, #7c5cff, #00d4ff); color: #fff; }
+  .btn-ghost { background: #1e2634; color: #aab3c5; }
+  .toast {
+    position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+    background: #1e2634; color: #fff; padding: 10px 16px; border-radius: 12px;
+    font-size: 12px; z-index: 200; opacity: 0; transition: 0.3s;
+    border: 1px solid #2d3646; max-width: 90%; text-align: center;
+  }
+  .toast.show { opacity: 1; }
+  .loading { text-align: center; padding: 50px 16px; color: #5a6577; font-size: 13px; }
+  .empty { text-align: center; padding: 50px 16px; color: #5a6577; font-size: 12px; }
+  .empty div:first-child { font-size: 40px; margin-bottom: 8px; }
+  .settings-btn {
+    margin-left: auto; background: #151a24; border: 1px solid #232a38;
+    width: 36px; height: 36px; border-radius: 10px; color: #8b95a8;
+    font-size: 16px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<div class="bg-glow"></div>
+
+<header>
+  <div class="logo">CL</div>
+  <div class="logo-text">Claude<span>Store</span></div>
+  <button class="settings-btn" onclick="openSettings()">⚙</button>
+</header>
+
+<div class="search-box">
+  <span style="color:#5a6577">🔍</span>
+  <input id="search" placeholder="Поиск приложений..." oninput="render()">
+</div>
+
+<div class="cat-row" id="cats"></div>
+
+<div class="section-title" id="sectionTitle">Все приложения</div>
+<div class="grid" id="grid"><div class="loading">Загрузка...</div></div>
+
+<button class="fab" onclick="openAdd()">+</button>
+
+<!-- Модалка добавления -->
+<div class="modal-bg" id="addModal">
+  <div class="modal">
+    <h3>Добавить APK</h3>
+    <div class="field"><label>Название</label><input id="f-name" placeholder="Например: Super Game"></div>
+    <div class="field"><label>Описание</label><textarea id="f-desc" placeholder="Краткое описание"></textarea></div>
+    <div class="field"><label>Категория</label><input id="f-cat" placeholder="Игры / Утилиты / Соцсети"></div>
+    <div class="field"><label>Версия</label><input id="f-ver" placeholder="1.0.0"></div>
+
+    <div class="field">
+      <label>Иконка приложения</label>
+      <input id="f-icon" placeholder="🎮 или https://example.com/icon.png" oninput="updateIconPreview()">
+      <div style="margin-top:6px">
+        <div class="file-pick" id="icon-pick" onclick="document.getElementById('f-icon-file').click()">
+          <span id="icon-label">🖼 Выбрать из галереи</span>
+          <small>Картинка сохранится локально</small>
+        </div>
+        <input type="file" id="f-icon-file" accept="image/*" style="display:none" onchange="onIconPick(event)">
+      </div>
+      <div class="icon-preview">
+        <div class="icon-preview-box" id="iconPreview">📱</div>
+        <div class="icon-preview-text">Превью иконки</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Ссылка на APK (сохраняется для всех)</label>
+      <textarea id="f-url" rows="3" placeholder="https://github.com/USER/REPO/releases/download/v1.0/app.apk"></textarea>
+    </div>
+
+    <div class="field">
+      <label>APK-файл с устройства (только для вас)</label>
+      <div class="file-pick" id="apk-pick" onclick="document.getElementById('f-apk').click()">
+        <span id="apk-label">📦 Выбрать .apk файл</span>
+        <small>Локально, для всех НЕ раздаётся</small>
+      </div>
+      <input type="file" id="f-apk" accept=".apk,application/vnd.android.package-archive" style="display:none" onchange="onApkPick(event)">
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('addModal')">Отмена</button>
+      <button class="btn btn-primary" onclick="addApp()">Добавить</button>
+    </div>
+  </div>
+</div>
+
+<!-- Модалка настроек -->
+<div class="modal-bg" id="setModal">
+  <div class="modal">
+    <h3>Настройки синхронизации</h3>
+    <div class="field"><label>GitHub Token (для записи)</label><input id="s-token" placeholder="ghp_..."></div>
+    <div class="field"><label>Gist ID (общая база)</label><input id="s-gist" placeholder="abc123..."></div>
+    <div class="field"><label>Имя файла в Gist</label><input id="s-file" placeholder="apps.json" value="apps.json"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('setModal')">Отмена</button>
+      <button class="btn btn-primary" onclick="saveSettings()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DELETE_PASSWORD = '5690';
+const state = {
+  apps: [],
+  cat: 'Все',
+  settings: {
+    token: localStorage.getItem('rs_token') || '',
+    gist: localStorage.getItem('rs_gist') || '',
+    file: localStorage.getItem('rs_file') || 'apps.json'
+  }
+};
+
+let pickedFile = null;
+let pickedIconBlob = null;
+
+// ---------- IndexedDB ----------
+const DB_NAME = 'claudestore_db';
+const STORE = 'apk_files';
+const ICON_STORE = 'icon_files';
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 2);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
+      if (!db.objectStoreNames.contains(ICON_STORE)) db.createObjectStore(ICON_STORE);
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function putBlob(store, id, blob) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, 'readwrite');
+    tx.objectStore(store).put(blob, id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function getBlob(store, id) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(store, 'readonly');
+    const req = tx.objectStore(store).get(id);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function deleteBlob(store, id) {
+  const db = await openDB();
+  return new Promise((resolve) => {
+    const tx = db.transaction(store, 'readwrite');
+    tx.objectStore(store).delete(id);
+    tx.oncomplete = () => resolve();
+  });
+}
+
+// ---------- UI helpers ----------
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ---------- Gist sync ----------
+async function loadFromGist() {
+  if (!state.settings.gist) return null;
+  try {
+    const r = await fetch(`https://api.github.com/gists/${state.settings.gist}`, {
+      headers: state.settings.token ? { 'Authorization': `token ${state.settings.token}` } : {}
+    });
+    const d = await r.json();
+    const file = d.files[state.settings.file];
+    if (file) return JSON.parse(file.content);
+  } catch(e) { console.error(e); }
+  return null;
+}
+
+async function saveToGist(apps) {
+  if (!state.settings.gist || !state.settings.token) return false;
+  const meta = apps.map(a => {
+    const { localBlob, ...rest } = a;
+    return rest;
+  });
+  try {
+    const r = await fetch(`https://api.github.com/gists/${state.settings.gist}`, {
+      method: 'PATCH',
+      headers: {
+        'Authorization': `token ${state.settings.token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        files: { [state.settings.file]: { content: JSON.stringify(meta, null, 2) } }
+      })
+    });
+    return r.ok;
+  } catch(e) { return false; }
+}
+
+async function init() {
+  const remote = await loadFromGist();
+  if (remote) state.apps = remote;
+  else {
+    const local = localStorage.getItem('rs_apps');
+    if (local) state.apps = JSON.parse(local);
+  }
+  for (const app of state.apps) {
+    const blob = await getBlob(STORE, app.id);
+    app.hasLocalFile = !!blob;
+    if (app.icon && app.icon.startsWith('local:')) {
+      const iconBlob = await getBlob(ICON_STORE, app.id);
+      if (iconBlob) app.icon = URL.createObjectURL(iconBlob);
+      else app.icon = '📱';
+    }
+  }
+  render();
+  renderCats();
+}
+
+function renderCats() {
+  const cats = ['Все', ...new Set(state.apps.map(a => a.cat || 'Другое'))];
+  const row = document.getElementById('cats');
+  row.innerHTML = cats.map(c =>
+    `<div class="cat ${c === state.cat ? 'active' : ''}" onclick="setCat('${c}')">${c}</div>`
+  ).join('');
+}
+
+function setCat(c) { state.cat = c; renderCats(); render(); }
+
+function render() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const grid = document.getElementById('grid');
+  let list = state.apps.filter(a => {
+    const okCat = state.cat === 'Все' || (a.cat || 'Другое') === state.cat;
+    const okQ = !q || (a.name + ' ' + (a.desc||'')).toLowerCase().includes(q);
+    return okCat && okQ;
+  });
+  document.getElementById('sectionTitle').textContent =
+    state.cat === 'Все' ? 'Все приложения' : state.cat;
+
+  if (!list.length) {
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><div>📦</div>Пусто. Добавьте APK</div>`;
+    return;
+  }
+  grid.innerHTML = list.map(a => {
+    let iconHtml;
+    if (a.icon && (a.icon.startsWith('http') || a.icon.startsWith('blob:') || a.icon.startsWith('data:'))) {
+      iconHtml = `<img src="${a.icon}" onerror="this.parentNode.textContent='📱'">`;
+    } else if (a.icon && !a.icon.startsWith('local:')) {
+      iconHtml = a.icon;
+    } else {
+      iconHtml = '📱';
+    }
+    const canOpen = !!a.url;
+    const openBtn = canOpen
+      ? `<button class="btn-download" onclick="openDownload('${a.id}')">🔗 Открыть</button>`
+      : `<button class="btn-download disabled" disabled>Нет ссылки</button>`;
+    const localBtn = a.hasLocalFile
+      ? `<button class="btn-local" onclick="downloadLocal('${a.id}')">⬇ Скачать APK</button>`
+      : '';
+    return `<div class="card">
+      <button class="del-btn" onclick="askDelete('${a.id}')">✕</button>
+      <div class="card-icon">${iconHtml}</div>
+      <div class="card-name">${escapeHtml(a.name)}</div>
+      <div class="card-desc">${escapeHtml(a.desc || '')}</div>
+      <span class="badge">${escapeHtml(a.ver || '1.0')}</span>
+      ${openBtn}
+      ${localBtn}
+    </div>`;
+  }).join('');
+}
+
+function escapeHtml(s) {
+  return (s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function openDownload(id) {
+  const app = state.apps.find(a => a.id === id);
+  if (!app) return;
+  if (app.url) {
+    window.open(app.url, '_blank');
+    return;
+  }
+  toast('У приложения нет ссылки');
+}
+
+// ---------- Скачивание локального APK ----------
+async function downloadLocal(id) {
+  const app = state.apps.find(a => a.id === id);
+  if (!app) return;
+  try {
+    const blob = await getBlob(STORE, id);
+    if (!blob) { toast('Локальный APK не найден'); return; }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = (app.name || 'app').replace(/\s+/g, '_') + '.apk';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    toast('Скачивание APK...');
+  } catch(e) {
+    console.error(e);
+    toast('Ошибка скачивания');
+  }
+}
+
+// ---------- Удаление по паролю ----------
+function askDelete(id) {
+  const app = state.apps.find(a => a.id === id);
+  if (!app) return;
+  const pwd = prompt('Введите пароль для удаления:');
+  if (pwd === null) return;
+  if (pwd !== DELETE_PASSWORD) { toast('Неверный пароль'); return; }
+  const ok = confirm(`Точно удалить «${app.name}»?`);
+  if (!ok) return;
+  deleteApp(id);
+}
+
+async function deleteApp(id) {
+  state.apps = state.apps.filter(a => a.id !== id);
+  try { localStorage.setItem('rs_apps', JSON.stringify(state.apps)); } catch(e) {}
+  await deleteBlob(STORE, id);
+  await deleteBlob(ICON_STORE, id);
+  saveToGist(state.apps).then(ok => {
+    toast(ok ? 'Удалено и синхронизировано' : 'Удалено локально');
+  });
+  renderCats();
+  render();
+}
+
+// ---------- Модалки ----------
+function openAdd() { document.getElementById('addModal').classList.add('show'); }
+function openSettings() {
+  document.getElementById('s-token').value = state.settings.token;
+  document.getElementById('s-gist').value = state.settings.gist;
+  document.getElementById('s-file').value = state.settings.file;
+  document.getElementById('setModal').classList.add('show');
+}
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+
+function saveSettings() {
+  state.settings.token = document.getElementById('s-token').value.trim();
+  state.settings.gist = document.getElementById('s-gist').value.trim();
+  state.settings.file = document.getElementById('s-file').value.trim() || 'apps.json';
+  localStorage.setItem('rs_token', state.settings.token);
+  localStorage.setItem('rs_gist', state.settings.gist);
+  localStorage.setItem('rs_file', state.settings.file);
+  closeModal('setModal');
+  toast('Сохранено');
+  init();
+}
+
+// ---------- Превью иконки ----------
+function updateIconPreview() {
+  if (pickedIconBlob) return;
+  const v = document.getElementById('f-icon').value.trim();
+  const box = document.getElementById('iconPreview');
+  if (v && (v.startsWith('http') || v.startsWith('data:') || v.startsWith('blob:'))) {
+    box.innerHTML = `<img src="${v}" onerror="this.parentNode.textContent='📱'">`;
+  } else {
+    box.textContent = v || '📱';
+  }
+}
+
+function onIconPick(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  pickedIconBlob = f;
+  const url = URL.createObjectURL(f);
+  document.getElementById('f-icon').value = '';
+  document.getElementById('icon-label').textContent = '✅ ' + f.name;
+  document.getElementById('icon-pick').classList.add('has');
+  document.getElementById('iconPreview').innerHTML = `<img src="${url}">`;
+  toast('Иконка выбрана');
+}
+
+function onApkPick(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  pickedFile = f;
+  const sizeMB = (f.size / (1024*1024)).toFixed(2);
+  document.getElementById('apk-label').textContent = '✅ ' + f.name + ' (' + sizeMB + ' МБ)';
+  document.getElementById('apk-pick').classList.add('has');
+}
+
+async function addApp() {
+  try {
+    const name = document.getElementById('f-name').value.trim();
+    if (!name) { toast('Введите название'); return; }
+
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+    let iconVal = document.getElementById('f-icon').value.trim() || '📱';
+
+    if (pickedIconBlob) {
+      await putBlob(ICON_STORE, id, pickedIconBlob);
+      iconVal = 'local:' + id;
+    }
+
+    const newApp = {
+      id,
+      name,
+      desc: document.getElementById('f-desc').value.trim(),
+      cat: document.getElementById('f-cat').value.trim() || 'Другое',
+      url: document.getElementById('f-url').value.trim(),
+      icon: iconVal,
+      ver: document.getElementById('f-ver').value.trim() || '1.0',
+      date: Date.now(),
+      hasLocalFile: false
+    };
+
+    if (pickedFile) {
+      try {
+        await putBlob(STORE, id, pickedFile);
+        newApp.hasLocalFile = true;
+      } catch(e) { console.error(e); }
+    }
+
+    state.apps.push(newApp);
+    try { localStorage.setItem('rs_apps', JSON.stringify(state.apps)); } catch(e) {}
+
+    saveToGist(state.apps).then(ok => {
+      toast(ok ? 'Добавлено и синхронизировано' : 'Добавлено локально');
+    });
+
+    ['f-name','f-desc','f-cat','f-url','f-icon','f-ver'].forEach(x => document.getElementById(x).value = '');
+    document.getElementById('f-apk').value = '';
+    document.getElementById('f-icon-file').value = '';
+    document.getElementById('apk-label').textContent = '📦 Выбрать .apk файл';
+    document.getElementById('icon-label').textContent = '🖼 Выбрать из галереи';
+    document.getElementById('apk-pick').classList.remove('has');
+    document.getElementById('icon-pick').classList.remove('has');
+    document.getElementById('iconPreview').textContent = '📱';
+    pickedFile = null;
+    pickedIconBlob = null;
+
+    closeModal('addModal');
+    renderCats();
+    render();
+  } catch(err) {
+    console.error(err);
+    toast('Ошибка: ' + (err && err.message ? err.message : 'неизвестно'));
+  }
+}
+
+init();
+</script>
+</body>
+</html>
